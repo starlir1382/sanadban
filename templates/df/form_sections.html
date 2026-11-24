@@ -11,7 +11,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-applicant') }">
         {% include "df/_section_header.html" with id="section-applicant" icon="user" title="بخش ۱: متقاضی، همسر، پروژه و واحد مسکونی" %}
 
-        <div class="df-body" id="section-applicant-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-applicant-body" x-show="sectionOpen">
 
             <fieldset class="df-set">
                 <legend class="df-legend"><svg class="df-i"><use href="#i-user"/></svg>متقاضی</legend>
@@ -187,7 +187,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-plot') }">
         {% include "df/_section_header.html" with id="section-plot" icon="layers" title="بخش ۲: اطلاعات ثبتی عرصه، پلاک و مساحت" %}
 
-        <div class="df-body" id="section-plot-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-plot-body" x-show="sectionOpen">
             <div class="df-strip fa-num">
                 <span>بانک عامل</span>
                 <strong class="df-tag" x-text="form.bank_name || 'بانک مسکن'"></strong>
@@ -236,7 +236,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-form-j') }">
         {% include "df/_section_header.html" with id="section-form-j" icon="file" title="بخش ۳: استعلام رسمی و فرم «ج» متقاضی و همسر" %}
 
-        <div class="df-body" id="section-form-j-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-form-j-body" x-show="sectionOpen">
             <div class="df-panel-head df-theme-green">
                 <p class="df-note" style="margin:0; max-width:46rem;">
                     شماره پرسش‌نامه / رسمی فرم «ج»، کد کامپیوتری (مرحله ۱۱) و وضعیت عدم مالکیت متقاضی و همسر. برگه چاپی استعلام در آلبوم اسناد بارگذاری می‌شود.
@@ -311,7 +311,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-cost'), loanPresets: (window.DOSSIER_CONFIG && window.DOSSIER_CONFIG.loanPresets) || [6500000000, 5500000000] }">
         {% include "df/_section_header.html" with id="section-cost" icon="coin" title="بخش ۴: مبالغ قرارداد، قیمت تمام‌شده و تسهیلات بانکی" %}
 
-        <div class="df-body" id="section-cost-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-cost-body" x-show="sectionOpen">
             <div class="df-grid">
                 <div class="df-field df-col-6" :class="{'is-locked': !isFieldEditable('bank_loan_amount')}">
                     <div class="df-label-row df-theme-blue">
@@ -360,7 +360,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-loans') }">
         {% include "df/_section_header.html" with id="section-loans" icon="wallet" title="بخش ۵: وام صندوق ملی، نامه پیمانکار و وام دهک" %}
 
-        <div class="df-body" id="section-loans-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-loans-body" x-show="sectionOpen">
             <div class="df-grid">
                 {% include "df/_money.html" with name="fund_loan_amount" label="وام صندوق مسکن" cols=4 on="recalculateEquity()" %}
                 {% include "df/_money.html" with name="contractor_letter_amount" label="مبلغ نامه پیمانکار" cols=4 %}
@@ -375,7 +375,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-equity') }">
         {% include "df/_section_header.html" with id="section-equity" icon="bell" title="بخش ۶: مبلغ آورده نقدی و پیامک اطلاع‌رسانی" %}
 
-        <div class="df-body" id="section-equity-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-equity-body" x-show="sectionOpen">
             <div class="df-grid">
                 <div class="df-field df-col-6 is-locked">
                     <label class="df-label" for="f_applicant_equity">آورده نقدی متقاضی (محاسبه خودکار)</label>
@@ -401,7 +401,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-bank') }">
         {% include "df/_section_header.html" with id="section-bank" icon="cal" title="بخش ۷: نامه بانک و استعلام تسهیلات" %}
 
-        <div class="df-body" id="section-bank-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-bank-body" x-show="sectionOpen">
             <div class="df-grid">
                 {% include "df/_field.html" with name="bank_letter_number" label="شماره نامه معرفی به بانک" cols=6 num=1 ph="شماره نامه" %}
                 {% include "df/_field.html" with name="bank_letter_date" label="تاریخ نامه (شمسی)" cols=6 num=1 mode="numeric" ph="1405/01/01" %}
@@ -464,7 +464,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-docs-installment') }">
         {% include "df/_section_header.html" with id="section-docs-installment" icon="folder" title="بخش ۸: پرونده کارگزاری، کنترل مدارک و دفترچه اقساط" %}
 
-        <div class="df-body" id="section-docs-installment-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-docs-installment-body" x-show="sectionOpen">
             <div class="df-grid">
                 {% include "df/_field.html" with name="form_j_number" label="شماره رسمی / پرسش‌نامه فرم «ج»" req=1 cols=6 num=1 ph="۱۴۰۵/ج/۱۲۳۴" %}
 
@@ -499,7 +499,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-valuation') }">
         {% include "df/_section_header.html" with id="section-valuation" icon="chart" title="بخش ۹: ارزیابی اداره کل، تعیین اجاره و آماده‌سازی" %}
 
-        <div class="df-body" id="section-valuation-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-valuation-body" x-show="sectionOpen">
             <div style="margin-bottom: 0.85rem; display: flex; justify-content: space-between; align-items: center; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 0.5rem 0.85rem; font-size: 0.82rem; color: #1e40af;">
                 <div style="display: flex; align-items: center; gap: 0.4rem;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
@@ -709,7 +709,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-checks') }">
         {% include "df/_section_header.html" with id="section-checks" icon="card" title="بخش ۱۰: چک‌های وام دهک، اجاره عرصه و اقساط آماده‌سازی" %}
 
-        <div class="df-body" id="section-checks-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-checks-body" x-show="sectionOpen">
           <template x-if="sectionOpen">
             <div>
 
@@ -991,7 +991,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-notary') }">
         {% include "df/_section_header.html" with id="section-notary" icon="file" title="بخش ۱۱: صدور معرفی‌نامه محضر و مشخصات دفتر اسناد رسمی (مرحله ۲۰)" %}
 
-        <div class="df-body" id="section-notary-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-notary-body" x-show="sectionOpen">
             <div class="df-grid">
                 {% include "df/_field.html" with name="notary_office_number" label="شماره دفترخانه اسناد رسمی" cols=3 ltr=1 num=1 ph="مثال: ۱۲" ed="notary_office_number" %}
 
@@ -1056,7 +1056,7 @@
              x-data="{ sectionOpen: shouldSectionOpen('section-lease-contract') }">
         {% include "df/_section_header.html" with id="section-lease-contract" icon="file" title="بخش ۱۲: ثبت و اسکن سند قرارداد اجاره عرصه (مرحله ۲۱)" %}
 
-        <div class="df-body" id="section-lease-contract-body" x-show="sectionOpen" x-cloak x-transition>
+        <div class="df-body" id="section-lease-contract-body" x-show="sectionOpen">
             <div class="df-grid">
                 {% include "df/_field.html" with name="lease_contract_number" label="شماره سند قرارداد اجاره" cols=4 ltr=1 num=1 ph="مثال: ۱۴۰۵/ق/۸۴۲۱" req=1 invalid="Number(currentStage) === 21 && !(form.lease_contract_number || '').trim()" %}
 

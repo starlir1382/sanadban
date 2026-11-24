@@ -1184,11 +1184,7 @@ def get_token_search_condition(token: str):
 
 
 
-            models.Q(loan_directorate_shipment__shipment_code__icontains=term) |
 
-
-
-            models.Q(prep_directorate_shipment__shipment_code__icontains=term) |
 
 
 
@@ -1247,16 +1243,15 @@ def get_token_search_condition(token: str):
 
 
     if matched_stages:
-
-
-
         cond |= models.Q(current_stage__in=matched_stages)
 
-
-
-        
-
-
+    if len(clean) >= 2:
+        from workflow.models import DirectorateShipment
+        shipment_ids = list(
+            DirectorateShipment.objects.filter(shipment_code__icontains=clean).values_list('id', flat=True)[:50]
+        )
+        if shipment_ids:
+            cond |= models.Q(loan_directorate_shipment_id__in=shipment_ids) | models.Q(prep_directorate_shipment_id__in=shipment_ids)
 
     return cond
 
@@ -1344,6 +1339,15 @@ def _attach_dossier_list_extras(dossiers) -> None:
 
 
 
+    # Batch-fetch latest WorkflowSignatureLog timestamp for stage entry date (1 query)
+    latest_logs_by_dossier = {}
+    for row in WorkflowSignatureLog.objects.filter(
+        dossier_id__in=ids,
+    ).order_by("dossier_id", "-timestamp").values("dossier_id", "timestamp"):
+        did = row["dossier_id"]
+        if did not in latest_logs_by_dossier:
+            latest_logs_by_dossier[did] = row["timestamp"]
+
     # Batch-fetch WorkflowSignatureLog for active stage sign dates accounting for returns (1 query)
 
     sign_dates_by_dossier = {}
@@ -1413,6 +1417,8 @@ def _attach_dossier_list_extras(dossiers) -> None:
 
 
     for d in dossier_list:
+        latest_dt = latest_logs_by_dossier.get(d.id) or d.updated_at or d.created_at
+        d._cached_stage_entry_date = _fmt_jalali_date_short(latest_dt) if latest_dt else ""
 
         stg_dates = sign_dates_by_dossier.get(d.id, {})
 
@@ -1906,11 +1912,48 @@ def dossier_list_view(request):
 
             dossiers = dossiers.filter(combined).distinct()
 
+    # Fast AJAX Early Exit for Search & Pagination (Bypasses heavy dashboard stats)
+    if request.GET.get('ajax') == '1':
+        if sort == 'stage_asc':
+            dossiers = dossiers.order_by('current_stage', 'archive_number')
+        elif sort == 'stage_desc':
+            dossiers = dossiers.order_by('-current_stage', 'archive_number')
+        elif sort == 'archive_asc':
+            dossiers = dossiers.order_by('archive_number')
+        elif sort == 'archive_desc':
+            dossiers = dossiers.order_by('-archive_number')
+        elif sort == 'name_asc':
+            dossiers = dossiers.order_by('full_name')
+        elif sort == 'date_desc':
+            dossiers = dossiers.order_by('-updated_at')
+        else:
+            dossiers = dossiers.order_by('current_stage', 'archive_number')
 
+        dossiers = dossiers.prefetch_related('check_items')
+        per_page = max(50, len(comma_items) + 10) if len(comma_items) > 1 else 50
+        paginator = Paginator(dossiers, per_page)
+        page_number = request.GET.get('page', 1)
+        try:
+            page_obj = paginator.page(page_number)
+        except PageNotAnInteger:
+            page_obj = paginator.page(1)
+        except EmptyPage:
+            page_obj = paginator.page(paginator.num_pages)
 
+        setattr(page_obj, 'count', paginator.count)
+        _attach_dossier_list_extras(page_obj.object_list)
 
-
-
+        from django.template.loader import render_to_string
+        html = render_to_string(
+            "dossiers/partials/table_rows.html",
+            {
+                "dossiers": page_obj,
+                "can_manage_directorate_shipments": can_manage_directorate_shipments,
+                "is_readonly_user": is_readonly,
+            },
+            request=request
+        )
+        return JsonResponse({"status": "success", "html": html, "count": paginator.count})
 
     # Build stages_meta
 

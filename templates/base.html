@@ -25,6 +25,7 @@
                     var mode = savedMode ? savedMode : 'simple';
                 {% endif %}
                 document.documentElement.setAttribute('data-ui-mode', mode);
+                if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
             } catch (e) {}
         })();
     </script>
@@ -45,7 +46,7 @@
     <link rel="stylesheet" href="{% static 'css/vendor/vazirmatn.css' %}?v=1.1">
 
     <!-- SanadBan Enterprise Design System -->
-    <link rel="stylesheet" href="{% static 'css/sanadban.css' %}?v=3.1">
+    <link rel="stylesheet" href="{% static 'css/sanadban.css' %}?v=3.9">
     {% block extra_css %}{% endblock %}
     <!-- Dark Mode Theme Engine (Loaded after page-specific styles for optimal cascade) -->
     <link rel="stylesheet" href="{% static 'css/dark-theme.css' %}?v=3.2">
@@ -60,8 +61,8 @@
             -webkit-font-feature-settings: "ss01" 1;
             font-variant-numeric: tabular-nums;
         }
-        html, body { overflow-x: hidden !important; max-width: 100vw; width: 100%; }
-        .main-wrapper { min-width: 0 !important; max-width: 100vw !important; width: 100% !important; box-sizing: border-box !important; overflow-x: hidden !important; }
+        html, body { overflow-x: clip !important; max-width: 100vw; width: 100%; }
+        .main-wrapper { min-width: 0 !important; max-width: 100vw !important; width: 100% !important; box-sizing: border-box !important; overflow: visible !important; min-height: 80vh; }
         .sticky-action-bar[x-cloak] { display: none !important; }
         .modal-overlay[x-cloak], .scan-viewer-modal[x-cloak] { display: none !important; }
 
@@ -100,7 +101,7 @@
 
     <!-- Alpine.js & HTMX Core Scripts -->
     <script src="{% static 'js/vendor/htmx.min.js' %}"></script>
-    <script src="{% static 'js/sanadban.js' %}?v=3.7"></script>
+    <script src="{% static 'js/sanadban.js' %}?v=3.9"></script>
     <script defer src="{% static 'js/vendor/alpine.min.js' %}"></script>
 
     

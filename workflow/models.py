@@ -1231,6 +1231,10 @@ class HousingDossier(models.Model):
 
         """Returns the Jalali date when the dossier arrived at the current stage."""
 
+        if hasattr(self, '_cached_stage_entry_date') and self._cached_stage_entry_date is not None:
+
+            return self._cached_stage_entry_date
+
         try:
 
             import jdatetime

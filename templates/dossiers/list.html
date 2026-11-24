@@ -7,8 +7,12 @@
 {% block content %}
 <!-- Scripts for Full-Database AJAX Search -->
 <script>
-  // Fast Full-Database AJAX Search without whole page reload
+  // Fast Full-Database AJAX Search with Debounce & Mid-typing Interval
   let searchDebounceTimer = null;
+  let searchThrottleTimer = null;
+  let currentSearchController = null;
+  let lastExecutedSearchTerm = null;
+
   window.addEventListener('pageshow', function(event) {
     if (event.persisted) {
       window.location.reload();
@@ -21,6 +25,10 @@
     if (searchForm && searchInput) {
       searchForm.addEventListener('submit', function(e) {
         e.preventDefault();
+        // Enter pressed: immediately search without waiting
+        clearTimeout(searchDebounceTimer);
+        clearTimeout(searchThrottleTimer);
+        searchThrottleTimer = null;
         triggerAjaxSearch(searchInput.value.trim());
       });
     }
@@ -31,16 +39,44 @@
     if (clearBtn) {
       clearBtn.style.display = val && val.trim().length > 0 ? 'block' : 'none';
     }
+
+    const term = (val || '').trim();
+
+    // 1. Debounce: Execute 280ms after user pauses typing
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(() => {
-      triggerAjaxSearch(val.trim());
-    }, 400);
+      clearTimeout(searchThrottleTimer);
+      searchThrottleTimer = null;
+      if (term !== lastExecutedSearchTerm) {
+        triggerAjaxSearch(term);
+      }
+    }, 280);
+
+    // 2. Interval / Throttle (mid-typing): If typing continuously without pausing,
+    // fire a live search every 600ms so results update live during typing
+    if (!searchThrottleTimer) {
+      searchThrottleTimer = setTimeout(() => {
+        searchThrottleTimer = null;
+        if (term !== lastExecutedSearchTerm) {
+          triggerAjaxSearch(term);
+        }
+      }, 600);
+    }
   }
 
   async function triggerAjaxSearch(term) {
+    lastExecutedSearchTerm = term;
+
+    // Abort previous in-flight AJAX request if user is still typing
+    if (currentSearchController) {
+      currentSearchController.abort();
+    }
+    currentSearchController = new AbortController();
+
     const tbody = document.getElementById('dossier-table-body');
     const countBadge = document.getElementById('search-result-count');
     const counterText = document.getElementById('search-counter-text');
+    const searchBadge = document.getElementById('search-counter-badge');
     const stageInput = document.querySelector('input[name=stage]');
     const stageVal = stageInput ? stageInput.value : '{{ stage_filter|default:"" }}';
     const statusInput = document.querySelector('input[name=status]');
@@ -50,7 +86,10 @@
     const tabVal = tabInput ? tabInput.value : '{{ active_tab_1718|default:"" }}';
 
     if (counterText) {
-      counterText.innerText = term ? 'در حال جستجو در تمام پرونده‌ها...' : 'در حال بارگذاری...';
+      counterText.innerText = term ? 'در حال جستجو در تمام ۳۵,۰۰۰ پرونده...' : 'در حال بارگذاری...';
+    }
+    if (searchBadge) {
+      searchBadge.style.opacity = '0.7';
     }
 
     try {
@@ -59,7 +98,7 @@
         url += `&tab=${encodeURIComponent(tabVal)}`;
       }
       url += `&ajax=1`;
-      const resp = await fetch(url);
+      const resp = await fetch(url, { signal: currentSearchController.signal });
       const res = await resp.json();
 
       if (res.status === 'success') {
@@ -88,7 +127,15 @@
         }
       }
     } catch (e) {
+      if (e.name === 'AbortError') {
+        return; // Newer search took over
+      }
       console.error('AJAX search failed:', e);
+    } finally {
+      const searchBadge = document.getElementById('search-counter-badge');
+      if (searchBadge) {
+        searchBadge.style.opacity = '1';
+      }
     }
   }
 
@@ -1579,76 +1626,14 @@
     }
   }
 
-  function filterDossierTable(term) {
-    const clearBtn = document.getElementById("clear-search-btn");
-    if (clearBtn) {
-      clearBtn.style.display = term && term.trim().length > 0 ? "block" : "none";
-    }
-
-    const rawCommaParts = String(term || "").split(/[،,]/).map((p) => normalizeDossierQuery(p)).filter(Boolean);
-    const normTerm = normalizeDossierQuery(term);
-    const rows = document.querySelectorAll("#dossier-table-body tr.dossier-row");
-    const emptyRow = document.getElementById("client-empty-row");
-    const countBadge = document.getElementById("search-result-count");
-    const counterText = document.getElementById("search-counter-text");
-
-    clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = setTimeout(() => {
-      if (typeof triggerAjaxSearch === "function") {
-        triggerAjaxSearch((term || "").trim());
-      }
-    }, 400);
-
-    if (!normTerm || rawCommaParts.length === 0) {
-      rows.forEach((r) => (r.style.display = ""));
-      if (emptyRow) emptyRow.style.display = "none";
-      if (countBadge) countBadge.innerText = rows.length + " پرونده در این کارپوشه";
-      if (counterText) counterText.innerText = "تعداد پرونده‌ها: " + rows.length + " پرونده";
-      setCounterTone("neutral");
-      return;
-    }
-
-    const partTokenGroups = rawCommaParts
-      .map((p) => p.split(/\s+/).filter((t) => t.length > 0 && t !== "مرحله"))
-      .filter((g) => g.length > 0);
-    let matchCount = 0;
-
-    rows.forEach((row) => {
-      const rowData = normalizeDossierQuery(row.getAttribute("data-search") || row.innerText);
-      const isMatch =
-        partTokenGroups.length === 0 ||
-        partTokenGroups.some((tokens) => tokens.every((token) => rowData.includes(token)));
-      row.style.display = isMatch ? "" : "none";
-      const dId = row.getAttribute("data-dossier-id");
-      const detailRow = document.getElementById("dossier-detail-" + dId);
-      if (detailRow && !isMatch) {
-        detailRow.style.display = "none";
-        row.classList.remove("is-expanded");
-      }
-      if (isMatch) matchCount++;
-    });
-
-    if (emptyRow) emptyRow.style.display = matchCount === 0 ? "" : "none";
-
-    if (countBadge) countBadge.innerText = matchCount + " پرونده منطبق";
-    if (counterText) {
-      counterText.innerText = matchCount > 0
-        ? "یافت شد: " + matchCount + " پرونده (از مجموع " + rows.length + ")"
-        : "هیچ پرونده‌ای یافت نشد (۰ پرونده)";
-    }
-    setCounterTone(matchCount > 0 ? "ok" : "bad");
-  }
-
   function clearSearchInput() {
     const input = document.getElementById("table-search-input");
     if (input) {
       input.value = "";
       clearTimeout(searchDebounceTimer);
+      clearTimeout(searchThrottleTimer);
+      searchThrottleTimer = null;
       filterDossierTable("");
-      clearTimeout(searchDebounceTimer);
-      if (typeof triggerAjaxSearch === "function") {
-        triggerAjaxSearch("");
-      }
       input.focus();
     }
   }

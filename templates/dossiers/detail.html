@@ -3,6 +3,33 @@
 <script id="dossier-server-json" type="application/json">
   {{ dossier_json|safe }}
 </script>
+<script>
+  window.DOSSIER_INITIAL_DATA = {{ dossier_json|safe }};
+</script>
+
+<script>
+  if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+  }
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+
+  (function () {
+    var loadTime = Date.now();
+    function lockInitialScroll() {
+      if (Date.now() - loadTime < 800) {
+        if (window.scrollY > 0) {
+          window.scrollTo(0, 0);
+        }
+      }
+    }
+    window.addEventListener('scroll', lockInitialScroll, { passive: true });
+    window.addEventListener('DOMContentLoaded', function () { window.scrollTo(0, 0); });
+    window.addEventListener('pageshow', function () { window.scrollTo(0, 0); });
+    window.addEventListener('load', function () { window.scrollTo(0, 0); });
+  })();
+</script>
 
 <style>
   [x-cloak] {
@@ -287,20 +314,29 @@
     color: #b91c1c;
   }
 
-  /* ---------- Action bar: sticky instead of fixed (no dead scroll space) ---------- */
+  /* ---------- Action bar: fixed to viewport bottom edge ---------- */
   .sticky-action-bar {
-    position: sticky !important;
+    position: fixed !important;
     bottom: 0 !important;
-    left: auto !important;
-    right: auto !important;
-    width: auto !important;
-    margin-top: 1.5rem;
-    z-index: 40;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(10px);
-    border: 1px solid #e2e8f0;
-    border-radius: 14px 14px 0 0;
-    box-shadow: 0 -6px 24px rgba(15, 39, 68, 0.08);
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    z-index: 90 !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border-top: 1.5px solid #cbd5e1 !important;
+    border-radius: 0 !important;
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12) !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+  .dt-page-content {
+    padding-bottom: 96px !important;
+  }
+  #form {
+    min-height: 65vh;
   }
   .sticky-action-bar .action-bar-container {
     display: flex;
@@ -681,19 +717,7 @@
   }
 </style>
 
-<!-- Loading skeleton placeholder while data loads -->
-<div
-  x-show="!isLoaded"
-  class="dl-skel"
-  style="
-    height: 380px;
-    border-radius: 16px;
-    background: linear-gradient(90deg, #eef1f6 0%, #f8fafc 50%, #eef1f6 100%);
-    background-size: 200% 100%;
-    animation: sk 1.2s infinite;
-    margin: 1.5rem 0;
-  "
-></div>
+<!-- Loading skeleton placeholder removed for instant SSR rendering -->
 <style>
   @keyframes sk {
     0% {
@@ -714,8 +738,8 @@
   }
 </style>
 
-<!-- Page-level scope (inherits everything cleanly from sanadbanApp parent component) -->
-<div x-show="isLoaded">
+<!-- Page-level content (inherits cleanly from sanadbanApp parent component) -->
+<div class="dt-page-content">
   <!-- View Only / Signed History Remark Banner -->
   {% if is_view_only %}
   <div class="dt-banner" style="background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%); border: 1.5px solid #60a5fa; color: #1e3a8a; padding: 1rem 1.25rem; border-radius: 12px; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">

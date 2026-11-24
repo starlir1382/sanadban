@@ -669,21 +669,26 @@ const STAGE_GUIDANCE = {
 
 // Alpine.js Application Store & Controller
 document.addEventListener("alpine:init", () => {
-  Alpine.data("sanadbanApp", () => ({
+  Alpine.data("sanadbanApp", () => {
+    const initData = (typeof window !== "undefined" && window.DOSSIER_INITIAL_DATA) || {};
+    const initForm = initData.form || {};
+    return {
     // Pipeline State
-    currentStage: 1,
+    currentStage: initData.current_stage !== undefined ? Number(initData.current_stage) : 1,
     status: "IN_PROGRESS",
     returnReason: "",
     returnBy: "",
     returnFromStage: null,
     stages: STAGES_22,
-    archiveNumber: null,
-    dossierId: null,
-    isLoaded: false,
-    isLocked: false,
-    userCanAction: true,
-    isViewOnly: false,
-    isChief: false,
+    archiveNumber: initData.archive_number || null,
+    dossierId: initData.id || null,
+    isLoaded: true,
+    isLocked: Boolean(initData.is_locked),
+    userCanAction: initData.user_can_action !== undefined ? Boolean(initData.user_can_action) : true,
+    isViewOnly: Boolean(initData.is_view_only),
+    isChief: Boolean(initData.is_chief),
+    isSuperuser: Boolean(initData.is_superuser),
+    userAllowedStages: initData.user_allowed_stages || [],
     showRoadmap: false,
     stageDetails: {},
     selectedCategory: "all",
@@ -836,6 +841,8 @@ document.addEventListener("alpine:init", () => {
     showReturnModal: false,
     showScanViewerModal: false,
     showGuidanceModal: false,
+    isCropModalOpen: false,
+    cropTargetItem: null,
     albumPage: 1,
     albumPerPage: 4,
     attachmentViewMode: "album",
@@ -866,6 +873,7 @@ document.addEventListener("alpine:init", () => {
       fileName: "",
       preview_url: "",
       rawFile: null,
+      filesList: [],
     },
 
     // Return Routing
@@ -891,7 +899,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     // Form Data - Merged 45+ Fields Matrix
-    form: {
+    form: Object.assign({
       // Stage 1 Fields
       first_name: "",
       last_name: "",
@@ -1061,16 +1069,16 @@ document.addEventListener("alpine:init", () => {
       prep_directorate_sent_by: "",
       prep_directorate_sent_at: "",
       prep_directorate_shipment_code: "",
-    },
+    }, initForm),
 
     // Scanned Documents (populated dynamically from database without ghost record flicker)
-    attachments: [],
+    attachments: Array.isArray(initData.attachments) ? initData.attachments : [],
 
     // Audit Trail / History (populated dynamically from database)
-    auditLogs: [],
+    auditLogs: Array.isArray(initData.audit_logs) ? initData.audit_logs : [],
 
     // Field-level Change Audit Trail
-    fieldChanges: [],
+    fieldChanges: Array.isArray(initData.field_changes) ? initData.field_changes : [],
     stageSignatures: {},
     auditActiveTab: "stages", // 'stages' or 'fields'
     showAuditDetails: true, // Expanded by default so audit logs load immediately
@@ -4903,7 +4911,8 @@ document.addEventListener("alpine:init", () => {
         }, 350);
       }, 4000);
     },
-  }));
+  };
+});
 });
 
 // ==========================================================================
